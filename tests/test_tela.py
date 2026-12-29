@@ -121,13 +121,13 @@ class DesenhoTest(unittest.TestCase):
 
     def test_cem_por_cento_cabe_na_largura(self):
         imagem = tela.desenhar(leitura(percentual=100, paginas_lidas=397))
-        self.assertEqual(pixels(imagem, (452, 80, 480, 230)), {0})
-        self.assertIn(255, pixels(imagem, (32, 80, 300, 230)))
+        self.assertEqual(pixels(imagem, (457, 60, 480, 180)), {0})
+        self.assertIn(255, pixels(imagem, (24, 60, 300, 180)))
 
     def test_mes_de_seis_linhas_nao_encosta_no_rodape(self):
         imagem = tela.desenhar(leitura(hoje=date(2026, 11, 30), inicio=date(2026, 11, 20)))
-        self.assertIn(255, pixels(imagem, (32, 700, 448, 742)))   # última linha da grade (30, hoje)
-        self.assertEqual(pixels(imagem, (0, 744, 480, 752)), {0})  # faixa livre antes do rodapé
+        self.assertIn(255, pixels(imagem, (24, 706, 456, 746)))   # última linha da grade (30, hoje)
+        self.assertEqual(pixels(imagem, (0, 750, 480, 758)), {0})  # faixa livre antes do rodapé
 
     def test_sem_ritmo_sem_clima_sem_instagram(self):
         imagem = tela.desenhar(leitura(inicio=date(2026, 12, 29), paginas_lidas=0, percentual=0,
@@ -139,9 +139,9 @@ class DesenhoTest(unittest.TestCase):
         # A data e o clima ficam separados por uma coluna preta, mesmo com cidade comprida.
         for cidade in ("Franca", "São José dos Campos", "Santa Rita do Passa Quatro e arredores"):
             imagem = tela.desenhar(leitura(hoje=date(2026, 11, 30), cidade=cidade, temp_min=-12, temp_max=38))
-            faixa = imagem.crop((0, 30, 480, 62))
+            faixa = imagem.crop((0, 22, 480, 54))
             tinta = [faixa.crop((x, 0, x + 1, faixa.height)).getextrema() != (0, 0) for x in range(480)]
-            self.assertFalse(any(tinta[:30]) or any(tinta[451:]), cidade)  # dentro das margens
+            self.assertFalse(any(tinta[:22]) or any(tinta[459:]), cidade)  # dentro das margens
             primeira, ultima = tinta.index(True), 479 - tinta[::-1].index(True)
             maior_vao, corrida = 0, 0
             for tem in tinta[primeira:ultima]:
@@ -156,13 +156,27 @@ class DesenhoTest(unittest.TestCase):
         imagem = tela.desenhar(leitura(instagram="@exemplo"))
         self.assertIn(170, pixels(imagem, (0, 752, 480, 780)))
 
+    def test_rodape_com_aparelho_e_instagram(self):
+        # Aparelho à esquerda, @ à direita, com vão preto no meio; nome comprido encolhe ou é cortado.
+        for nome in ("MC Livrinho", "O leitor de livros da família inteira na sala de casa"):
+            imagem = tela.desenhar(leitura(dispositivo=nome))
+            self.assertIn(255, pixels(imagem, (24, 758, 160, 790)), nome)
+            self.assertIn(170, pixels(imagem, (380, 758, 456, 790)), nome)
+            for borda in ((0, 758, 22, 800), (459, 758, 480, 800)):
+                self.assertEqual(pixels(imagem, borda), {0}, nome)
+
+    def test_aparelho_sem_instagram_fica_no_centro(self):
+        imagem = tela.desenhar(leitura(dispositivo="MC Livrinho", instagram=""))
+        self.assertIn(255, pixels(imagem, (200, 758, 280, 790)))
+        self.assertEqual(pixels(imagem, (0, 758, 150, 800)), {0})
+
     def test_texto_longo_nos_cards_encolhe_sem_vazar(self):
         imagem = tela.desenhar(leitura(hoje_minutos=600, sequencia_dias=1234, paginas_lidas=396, inicio=date(2026, 12, 28)))
-        # Os vãos de 12 px entre os três cards ficam pretos.
-        largura = (416 - 24) / 3
+        # Os vãos de 10 px entre os três cards ficam pretos.
+        largura = (432 - 20) / 3
         for i in (1, 2):
-            x = round(32 + i * (largura + 12)) - 6
-            self.assertEqual(pixels(imagem, (x - 2, 418, x + 2, 498)), {0})
+            x = round(24 + i * (largura + 10)) - 5
+            self.assertEqual(pixels(imagem, (x - 2, 364, x + 2, 446)), {0})
 
 
 if __name__ == "__main__":

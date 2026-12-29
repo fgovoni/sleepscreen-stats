@@ -50,6 +50,7 @@ jobs:
           CROSSPOINT_SYNC_KEY: ${{ secrets.CROSSPOINT_SYNC_KEY }}
           SYNC_URL: ${{ vars.SYNC_URL }}
           INSTAGRAM_HANDLE: ${{ vars.INSTAGRAM_HANDLE }}
+          NOME_DISPOSITIVO: ${{ vars.NOME_DISPOSITIVO }}
           CIDADE: ${{ vars.CIDADE }}
           LATITUDE: ${{ vars.LATITUDE }}
           LONGITUDE: ${{ vars.LONGITUDE }}

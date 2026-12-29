@@ -22,13 +22,14 @@ class Leitura:
     temp_max: float | None = None
     paginas_por_dia: dict[date, int] = field(default_factory=dict)
     instagram: str = ""
+    dispositivo: str = ""
 
 
 def _data(texto):
     return date.fromisoformat(texto)
 
 
-def de_dict(dados, instagram=""):
+def de_dict(dados, instagram="", dispositivo=""):
     livro = dados["livro"]
     clima = dados.get("clima") or {}
     return Leitura(
@@ -44,9 +45,10 @@ def de_dict(dados, instagram=""):
         temp_max=clima.get("max"),
         paginas_por_dia={_data(d): int(p) for d, p in (dados.get("dias") or {}).items()},
         instagram=instagram,
+        dispositivo=dispositivo,
     )
 
 
-def carregar(caminho, instagram=""):
+def carregar(caminho, instagram="", dispositivo=""):
     with open(caminho, encoding="utf-8") as arquivo:
-        return de_dict(json.load(arquivo), instagram)
+        return de_dict(json.load(arquivo), instagram, dispositivo)

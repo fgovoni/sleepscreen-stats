@@ -42,7 +42,8 @@ def main(argv=None):
     except fontes.ErroSync as erro:
         print(f"erro: {erro}", file=sys.stderr)
         return 1
-    leitura = modelo.de_dict(dados, instagram=os.environ.get("INSTAGRAM_HANDLE", ""))
+    leitura = modelo.de_dict(dados, instagram=os.environ.get("INSTAGRAM_HANDLE", ""),
+                             dispositivo=os.environ.get("NOME_DISPOSITIVO", ""))
     imagem = tela.desenhar(leitura)
 
     saida = Path(args.saida)

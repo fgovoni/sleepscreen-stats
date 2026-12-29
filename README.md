@@ -14,8 +14,8 @@ to sleep.
 The screen shows the date and the day's min/max temperature, the book
 percentage, a pages bar (read/total, pages left) and a days bar of the same
 size (days reading, days left and the estimated finish date at the current
-pace), today / pace / streak cards, a heatmap of the current month and your
-Instagram handle. The pace is pages read divided by calendar days since you
+pace), today / pace / streak cards, a heatmap of the current month, the reader's
+name and your Instagram handle. The pace is pages read divided by calendar days since you
 started the book.
 
 The image is public, so it shows numbers only, never the book title or author:
@@ -44,7 +44,8 @@ In **Settings > Secrets and variables > Actions**:
 |---|---|---|
 | Secret | `CROSSPOINT_SYNC_USER` | your CrossPoint Sync username |
 | Secret | `CROSSPOINT_SYNC_KEY` | the MD5 hex of your Sync password (below) |
-| Variable | `INSTAGRAM_HANDLE` | handle for the footer, with or without `@` (optional: no footer without it) |
+| Variable | `INSTAGRAM_HANDLE` | handle for the footer, with or without `@` (optional) |
+| Variable | `NOME_DISPOSITIVO` | your reader's name, shown in the footer (optional) |
 | Variable | `CIDADE` | city name shown next to the temperature (default `Franca`) |
 | Variable | `LATITUDE` / `LONGITUDE` | the city's coordinates (default `-20.5386` / `-47.4008`) |
 | Variable | `FUSO` | IANA time zone, e.g. `America/Sao_Paulo` (the default) |
