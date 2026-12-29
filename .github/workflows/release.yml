@@ -1,0 +1,56 @@
+# Publishes sleepscreen-stats-plugin.zip as a release, tagged v<version> from
+# plugin/sleepscreen-stats/manifest.json. The zip's config.json already points
+# at this repository's Pages, so a fork's release downloads the fork's image.
+# Same version again: the zip of the existing release is replaced.
+name: Release do plugin
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "plugin/**"
+      - "scripts/empacotar_plugin.py"
+      - ".github/workflows/release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Testes
+        run: |
+          pip install -r requirements.txt
+          python3 -m unittest
+
+      - name: Empacotar
+        id: zip
+        run: python3 scripts/empacotar_plugin.py --saida saida/sleepscreen-stats-plugin.zip
+
+      - name: Publicar release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ steps.zip.outputs.versao }}
+          ZIP: ${{ steps.zip.outputs.zip }}
+          URL: ${{ steps.zip.outputs.url }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ZIP" --clobber
+          else
+            gh release create "$TAG" "$ZIP" --target "$GITHUB_SHA" --title "Sleepscreen Stats $TAG" \
+              --notes "Unzip into /plugins/ on the SD card. config.json already points at $URL."
+          fi

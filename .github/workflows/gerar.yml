@@ -1,0 +1,78 @@
+# Builds sleep.bmp every 30 minutes and publishes it on GitHub Pages at
+# https://<owner>.github.io/<repo>/sleep.bmp (the address the plugin downloads).
+# If the CrossPoint Sync call fails, the generator exits with an error, nothing
+# is deployed and Pages keeps the last good image.
+name: Gerar imagem
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "gerador/**"
+      - "exemplos/**"
+      - "requirements.txt"
+      - ".github/workflows/gerar.yml"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deploy at a time; a run that is still going is not cancelled.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}sleep.bmp
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar
+        run: pip install -r requirements.txt
+
+      - name: Gerar sleep.bmp
+        env:
+          CROSSPOINT_SYNC_USER: ${{ secrets.CROSSPOINT_SYNC_USER }}
+          CROSSPOINT_SYNC_KEY: ${{ secrets.CROSSPOINT_SYNC_KEY }}
+          SYNC_URL: ${{ vars.SYNC_URL }}
+          INSTAGRAM_HANDLE: ${{ vars.INSTAGRAM_HANDLE }}
+          CIDADE: ${{ vars.CIDADE }}
+          LATITUDE: ${{ vars.LATITUDE }}
+          LONGITUDE: ${{ vars.LONGITUDE }}
+          FUSO: ${{ vars.FUSO }}
+        run: python3 -m gerador --saida saida/site/sleep.bmp --preview saida/site/preview.png
+
+      - name: Página inicial
+        run: |
+          cat > saida/site/index.html <<'HTML'
+          <!doctype html>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>Sleepscreen Stats</title>
+          <body style="margin:0;background:#000;display:flex;justify-content:center">
+          <a href="sleep.bmp"><img src="preview.png" alt="Sleep screen" width="480" height="800" style="max-width:100%;height:auto"></a>
+          </body>
+          HTML
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: saida/site
+
+      - id: deploy
+        uses: actions/deploy-pages@v5
