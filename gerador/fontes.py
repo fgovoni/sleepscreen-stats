@@ -173,3 +173,39 @@ def buscar(cfg, agora=None):
         clima["min"], clima["max"] = temperaturas
     dados["clima"] = clima
     return dados
+
+
+def estado(cfg, dados, agora):
+    """O que a Sync tinha gravado nesta geração, para conferir de fora (estado.json, público).
+
+    Só números e horários: nem título, nem hash do livro, nem nome ou id de aparelho.
+    """
+    zona = agora.tzinfo
+
+    def hora(timestamp):
+        return datetime.fromtimestamp(timestamp, zona).isoformat() if timestamp else None
+
+    sync = _Sync(cfg)
+    itens = (sync.get("/api/v1/progress", limit=1) or {}).get("items") or []
+    if not itens:
+        raise ErroSync("nenhum livro sincronizado na conta")
+    item = itens[0]
+    tz = -int(agora.utcoffset().total_seconds() // 60)
+    documento = urllib.parse.quote(item["document"], safe="")
+    livro = sync.get(f"/api/v1/stats/books/{documento}/activity", tz=tz) or {}
+    return {
+        "gerado_em": agora.isoformat(timespec="seconds"),
+        "posicao": {"percentual": _cem(item.get("percentage")), "sincronizada_em": hora(item.get("timestamp"))},
+        "estatistica": {"percentual": _cem(livro.get("percentage")), "ultima_em": hora(livro.get("last_at"))},
+        "imagem": {
+            "percentual": dados["livro"]["percentual"],
+            "paginas_lidas": dados["livro"]["paginas_lidas"],
+            "paginas_total": dados["livro"]["paginas_total"],
+            "hoje_minutos": dados["hoje_minutos"],
+            "sequencia_dias": dados["sequencia_dias"],
+        },
+    }
+
+
+def _cem(fracao):
+    return None if fracao is None else round(float(fracao) * 100, 2)

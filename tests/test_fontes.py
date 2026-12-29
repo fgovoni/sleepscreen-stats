@@ -122,6 +122,19 @@ class FontesTest(unittest.TestCase):
         for proibido in (TITULO, AUTOR, ARQUIVO, "Bennett"):
             self.assertNotIn(proibido, texto)
 
+    def test_estado_mostra_posicao_e_estatistica_sem_identificar_livro_nem_aparelho(self):
+        # A posição sincronizada pode estar à frente da estatística que a imagem usa: as duas aparecem.
+        self.srv.respostas["/api/v1/progress"]["items"][0]["percentage"] = 0.65
+        cfg = self.srv.cfg()
+        estado = fontes.estado(cfg, fontes.buscar(cfg, AGORA), AGORA)
+        self.assertEqual(estado["gerado_em"], "2026-12-29T21:30:00-03:00")
+        self.assertEqual(estado["posicao"], {"percentual": 65.0, "sincronizada_em": "2026-12-29T12:00:00-03:00"})
+        self.assertEqual(estado["estatistica"], {"percentual": 62.47, "ultima_em": "2026-12-29T12:00:00-03:00"})
+        self.assertEqual(estado["imagem"]["percentual"], 62.47)
+        texto = json.dumps(estado, ensure_ascii=False)
+        for proibido in (TITULO, AUTOR, ARQUIVO, DOC, "CrossPoint", cfg.usuario, cfg.chave):
+            self.assertNotIn(proibido, texto)
+
     def test_cabecalhos_e_tz(self):
         fontes.buscar(self.srv.cfg(), AGORA)
         sync = [p for p in self.srv.pedidos if p[0].startswith("/api/")]
@@ -234,6 +247,27 @@ class CliTest(unittest.TestCase):
         self.assertEqual(imagem, (480, 800))
         self.assertTrue(any(p[0] == "/v1/forecast" for p in srv.pedidos))
         self.assertTrue(any(p[0] == "/api/v1/progress" for p in srv.pedidos))
+
+    def test_falha_no_estado_nao_impede_a_imagem(self):
+        srv = Servidor()
+        self.addCleanup(srv.fechar)
+        certo, vezes = srv.respostas["/api/v1/progress"], []
+
+        def progresso():  # a 1ª chamada é da imagem; a 2ª, do estado
+            vezes.append(1)
+            return certo if len(vezes) == 1 else 502
+
+        env = {"CROSSPOINT_SYNC_USER": "leitor", "CROSSPOINT_SYNC_KEY": "k", "SYNC_URL": srv.url,
+               "OPEN_METEO_URL": srv.url}
+        for resposta, existe in ((certo, True), (progresso, False)):
+            srv.respostas["/api/v1/progress"] = resposta
+            with tempfile.TemporaryDirectory() as pasta, mock.patch.dict("os.environ", env, clear=True), \
+                    contextlib.redirect_stderr(io.StringIO()) as erro, contextlib.redirect_stdout(io.StringIO()):
+                saida, estado = Path(pasta) / "sleep.bmp", Path(pasta) / "estado.json"
+                self.assertEqual(main(["--saida", str(saida), "--estado", str(estado)]), 0)
+                self.assertTrue(saida.exists())
+                self.assertEqual(estado.exists(), existe)
+            self.assertEqual("sem estado.json" in erro.getvalue(), not existe)
 
     def test_sync_com_falha_sai_com_erro_e_nao_grava(self):
         srv = Servidor()

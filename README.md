@@ -103,6 +103,10 @@ range; when it fails, the previous `/sleep.bmp` stays.
 - **When something fails:** if the Sync call fails (wrong key, server down,
   timeout), the run fails, nothing is published and the last good image stays.
   If only the weather fails, the image comes out without the temperature.
+- **To check what the Sync server had**, open
+  `https://<your-user>.github.io/sleepscreen-stats/estado.json`: the synced position and the book
+  statistics, each with its time, and the numbers drawn. It is public, like the image, and has no
+  title or device name.
 - **GitHub pauses scheduled workflows** in a public repository after 60 days
   without activity. If the image stops changing, open **Actions** and enable
   *Gerar imagem* again.

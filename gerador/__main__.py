@@ -1,4 +1,5 @@
 """python3 -m gerador --saida saida/sleep.bmp [--preview saida/preview.png] [--dados arquivo.json]
+                    [--estado saida/estado.json]
 
 Sem --dados: com CROSSPOINT_SYNC_USER e CROSSPOINT_SYNC_KEY no ambiente, busca na Sync e no
 Open-Meteo; sem eles, usa exemplos/dados.json e avisa.
@@ -8,7 +9,9 @@ import argparse
 import json
 import os
 import sys
+from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from . import bmp, fontes, modelo, tela
 
@@ -30,11 +33,26 @@ def _dados(args):
     return dados
 
 
+def _gravar_estado(caminho, dados):
+    """Diagnóstico: uma falha aqui avisa e não impede a imagem de sair."""
+    cfg = fontes.config_do_ambiente(os.environ)
+    if cfg is None:
+        return
+    try:
+        estado = fontes.estado(cfg, dados, datetime.now(ZoneInfo(cfg.fuso)))
+    except fontes.ErroSync as erro:
+        print(f"aviso: sem estado.json: {erro}", file=sys.stderr)
+        return
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    caminho.write_text(json.dumps(estado, indent=2) + "\n", encoding="utf-8")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="gerador", description="Gera o sleep.bmp do Sleepscreen Stats.")
     parser.add_argument("--dados", help="JSON com os números (ver exemplos/dados.json); sem ele, busca na Sync")
     parser.add_argument("--saida", required=True, help="caminho do BMP de 2 bits")
     parser.add_argument("--preview", help="PNG opcional para conferir no computador")
+    parser.add_argument("--estado", help="JSON opcional com o que a Sync tinha gravado (só números e horários)")
     args = parser.parse_args(argv)
 
     try:
@@ -57,6 +75,9 @@ def main(argv=None):
         # O preview passa pelos 4 cinzas do aparelho, para mostrar o que a tela mostra.
         imagem.point(lambda v: bmp.NIVEIS[bmp.nivel(v)]).save(preview)
         print(f"Preview gravado em {preview}")
+
+    if args.estado and not args.dados:
+        _gravar_estado(Path(args.estado), dados)
     return 0
 
 

@@ -55,7 +55,7 @@ jobs:
           LATITUDE: ${{ vars.LATITUDE }}
           LONGITUDE: ${{ vars.LONGITUDE }}
           FUSO: ${{ vars.FUSO }}
-        run: python3 -m gerador --saida saida/site/sleep.bmp --preview saida/site/preview.png
+        run: python3 -m gerador --saida saida/site/sleep.bmp --preview saida/site/preview.png --estado saida/site/estado.json
 
       - name: Página inicial
         run: |
