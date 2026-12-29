@@ -40,6 +40,16 @@ stays; if the weather fails, the image just has no temperature.
 The image shows numbers only, never the book title or author, because it is
 public: they come in the Sync answers and are dropped before drawing.
 
+## Plugin
+
+`plugin/sleepscreen-stats/` is the folder to copy to `/plugins/` on the SD card.
+On `sleep.enter` it downloads `{image_url}?t=<time>` to `/sleep.bmp` (the
+query string skips the Pages cache). Point `image_url` in its `config.json` at
+your own fork: `https://<your-user>.github.io/sleepscreen-stats/sleep.bmp`. On
+the reader: Settings > Connectivity > Plugins = Enabled, Settings > Display >
+Sleep Screen = Custom, and a saved WiFi network. The download needs 20% battery;
+when it fails, the previous `/sleep.bmp` stays.
+
 ## License
 
 MIT. The bundled Inter font (`gerador/tipografia/`) is under the SIL Open Font

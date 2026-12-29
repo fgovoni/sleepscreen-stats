@@ -1,0 +1,15 @@
+{
+  "title": "Sleepscreen Stats",
+  "description": "Reading stats on the sleep screen",
+  "version": "1.0.0",
+  "config": { "file": "config.json" },
+  "events": {
+    "sleep.enter": {
+      "download": {
+        "url": "{cfg.image_url}?t={event.ts}",
+        "dest": "/sleep.bmp"
+      },
+      "toast": "Sleep screen updated"
+    }
+  }
+}
