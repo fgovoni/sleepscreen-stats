@@ -69,7 +69,7 @@ class PixelTest(unittest.TestCase):
         self.assertEqual(linhas, [[3] * 5, [3] * 5])
 
 
-class TelaProvisoriaTest(unittest.TestCase):
+class ExemploTest(unittest.TestCase):
     def test_exemplo_gera_bmp_com_numero_branco_em_fundo_preto(self):
         with tempfile.TemporaryDirectory() as pasta:
             saida = Path(pasta) / "sleep.bmp"
