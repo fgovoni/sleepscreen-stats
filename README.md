@@ -28,8 +28,17 @@ python3 -m gerador --dados exemplos/dados.json --saida saida/sleep.bmp --preview
 python3 -m unittest -v
 ```
 
-`exemplos/dados.json` holds sample numbers. The image shows numbers only, never
-the book title or author, because it is public.
+`exemplos/dados.json` holds sample numbers. Without `--dados`, the generator reads
+your CrossPoint Sync account when `CROSSPOINT_SYNC_USER` and `CROSSPOINT_SYNC_KEY`
+(the MD5 hex of your Sync password) are set, and the day's min/max from
+Open-Meteo; without them it falls back to the sample numbers and says so.
+Optional: `SYNC_URL`, `CIDADE`, `LATITUDE`, `LONGITUDE`, `FUSO` (defaults: the
+public Sync server, Franca, -20.5386, -47.4008, America/Sao_Paulo). If the Sync
+fails, it exits with an error and writes nothing, so the last published image
+stays; if the weather fails, the image just has no temperature.
+
+The image shows numbers only, never the book title or author, because it is
+public: they come in the Sync answers and are dropped before drawing.
 
 ## License
 
