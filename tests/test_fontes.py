@@ -131,6 +131,9 @@ class FontesTest(unittest.TestCase):
         self.assertEqual(estado["posicao"], {"percentual": 65.0, "sincronizada_em": "2026-12-29T12:00:00-03:00"})
         self.assertEqual(estado["estatistica"], {"percentual": 62.47, "ultima_em": "2026-12-29T12:00:00-03:00"})
         self.assertEqual(estado["imagem"]["percentual"], 62.47)
+        self.assertEqual(estado["imagem"]["hoje_paginas"], 9)
+        self.assertEqual(estado["tempo"], {"sessoes": None, "segundos_hoje": 2063,
+                                           "segundos_7_dias": None, "segundos_total": None})
         texto = json.dumps(estado, ensure_ascii=False)
         for proibido in (TITULO, AUTOR, ARQUIVO, DOC, "CrossPoint", cfg.usuario, cfg.chave):
             self.assertNotIn(proibido, texto)

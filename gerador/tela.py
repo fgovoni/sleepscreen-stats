@@ -55,7 +55,7 @@ def desenhar(leitura):
     _barra(p, 274, "Dias", f"lendo há {calculo.plural(prev.dias_lendo, 'dia', 'dias')}",
            prev.fracao_dias, rodape_dias)
     _cards(p, 364, [
-        ("hoje", calculo.duracao(leitura.hoje_minutos)),
+        ("hoje", calculo.lido_hoje(leitura.hoje_minutos, leitura.paginas_por_dia.get(leitura.hoje, 0))),
         ("ritmo", f"{round(prev.ritmo)} pág/dia" if prev.ritmo else "—"),
         ("sequência", calculo.plural(leitura.sequencia_dias, "dia", "dias")),
     ])

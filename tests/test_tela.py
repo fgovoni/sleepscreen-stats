@@ -79,6 +79,10 @@ class FormatoTest(unittest.TestCase):
     def test_duracao(self):
         self.assertEqual([calculo.duracao(m) for m in (0, 34, 60, 125)], ["0 min", "34 min", "1h00", "2h05"])
 
+    def test_lido_hoje(self):
+        self.assertEqual([calculo.lido_hoje(m, p) for m, p in ((34, 9), (0, 12), (0, 0), (75, 0))],
+                         ["34 min", "12 pág", "0 min", "1h15"])
+
     def test_plural(self):
         self.assertEqual(calculo.plural(1, "dia", "dias"), "1 dia")
         self.assertEqual(calculo.plural(0, "dia", "dias"), "0 dias")

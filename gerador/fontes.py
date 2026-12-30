@@ -215,6 +215,7 @@ def estado(cfg, dados, agora):
     item = escolher_livro(itens, sync.get("/api/v1/stats/activity", tz=tz) or {})
     documento = urllib.parse.quote(item["document"], safe="")
     livro = sync.get(f"/api/v1/stats/books/{documento}/activity", tz=tz) or {}
+    geral = sync.get("/api/v1/stats/overview", tz=tz) or {}
     return {
         "gerado_em": agora.isoformat(timespec="seconds"),
         "ultima_sincronizacao": {"percentual": _cem(itens[0].get("percentage")),
@@ -222,11 +223,15 @@ def estado(cfg, dados, agora):
                                  "e_o_livro_da_tela": itens[0] is item},
         "posicao": {"percentual": _cem(item.get("percentage")), "sincronizada_em": hora(item.get("timestamp"))},
         "estatistica": {"percentual": _cem(livro.get("percentage")), "ultima_em": hora(livro.get("last_at"))},
+        # Tempo medido pelo leitor. Tudo em 0 = nenhuma sessão de leitura chegou à Sync.
+        "tempo": {"sessoes": geral.get("sessions"), "segundos_hoje": geral.get("today_seconds"),
+                  "segundos_7_dias": geral.get("week_seconds"), "segundos_total": geral.get("seconds")},
         "imagem": {
             "percentual": dados["livro"]["percentual"],
             "paginas_lidas": dados["livro"]["paginas_lidas"],
             "paginas_total": dados["livro"]["paginas_total"],
             "hoje_minutos": dados["hoje_minutos"],
+            "hoje_paginas": dados["dias"].get(dados["hoje"], 0),
             "sequencia_dias": dados["sequencia_dias"],
         },
     }

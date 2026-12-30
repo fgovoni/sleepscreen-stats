@@ -66,6 +66,13 @@ def duracao(minutos):
     return f"{minutos // 60}h{minutos % 60:02d}"
 
 
+def lido_hoje(minutos, paginas):
+    """Minutos de hoje; sem tempo registrado, as páginas de hoje (o leitor nem sempre envia o tempo)."""
+    if minutos <= 0 and paginas > 0:
+        return f"{paginas} pág"
+    return duracao(minutos)
+
+
 def plural(n, singular, plural_):
     return f"{n} {singular if n == 1 else plural_}"
 
