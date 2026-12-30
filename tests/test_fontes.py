@@ -135,6 +135,37 @@ class FontesTest(unittest.TestCase):
         for proibido in (TITULO, AUTOR, ARQUIVO, DOC, "CrossPoint", cfg.usuario, cfg.chave):
             self.assertNotIn(proibido, texto)
 
+    def test_livro_so_aberto_nao_toma_a_tela(self):
+        novo = {"document": "novo", "percentage": 0.0198, "status": "reading", "timestamp": ts(2026, 12, 29, 20)}
+        self.srv.respostas["/api/v1/progress"]["items"].insert(0, novo)
+        self.srv.respostas["/api/v1/stats/books/novo/activity"] = {
+            "percentage": 0.0198, "started_at": ts(2026, 12, 29), "page_count": None, "pages_read": None}
+        dias = self.srv.respostas["/api/v1/stats/activity"]["days"]
+        dias[-1]["books"] = [{"document": "novo", "from": 0.0198, "to": 0.0198}]
+        cfg = self.srv.cfg()
+
+        dados = fontes.buscar(cfg, AGORA)
+        self.assertEqual(dados["livro"]["percentual"], 62.47)
+        estado = fontes.estado(cfg, dados, AGORA)
+        self.assertEqual(estado["posicao"]["percentual"], 62.47)
+        self.assertEqual(estado["ultima_sincronizacao"], {
+            "percentual": 1.98, "em": "2026-12-29T20:00:00-03:00", "e_o_livro_da_tela": False})
+
+        dias[-1]["books"][0]["to"] = 0.035                 # leu de verdade: passa a ser o livro da tela
+        self.assertEqual(fontes.buscar(cfg, AGORA)["livro"]["percentual"], 1.98)
+
+    def test_escolha_do_livro(self):
+        def item(doc, pct, status="reading"):
+            return {"document": doc, "percentage": pct, "status": status}
+        for itens, esperado in (
+            ([item("a", 0.02)], "a"),                                       # só existe esse
+            ([item("a", 0.02), item("b", 0.01)], "a"),                      # nenhum lido: o último
+            ([item("a", 0.4), item("b", 0.6)], "a"),                        # trocou de livro de verdade
+            ([item("a", 0.4, "paused"), item("b", 0.6)], "b"),
+            ([item("a", 0.4, "dnf"), item("b", None), item("c", 0.2)], "c"),
+        ):
+            self.assertEqual(fontes.escolher_livro(itens, {})["document"], esperado, itens)
+
     def test_cabecalhos_e_tz(self):
         fontes.buscar(self.srv.cfg(), AGORA)
         sync = [p for p in self.srv.pedidos if p[0].startswith("/api/")]
@@ -144,7 +175,7 @@ class FontesTest(unittest.TestCase):
             self.assertEqual(cabecalhos["x-auth-key"], "0123456789abcdef0123456789abcdef")
             if caminho != "/api/v1/progress":
                 self.assertEqual(parametros["tz"], "180")       # getTimezoneOffset() de São Paulo
-        self.assertEqual(dict(sync[0][1]), {"limit": "1"})
+        self.assertEqual(dict(sync[0][1]), {"limit": "20"})
         clima = [p for p in self.srv.pedidos if p[0] == "/v1/forecast"][0]
         self.assertNotIn("x-auth-key", clima[2])                 # a chave não vai para terceiros
         self.assertEqual(clima[1]["start_date"], "2026-12-29")

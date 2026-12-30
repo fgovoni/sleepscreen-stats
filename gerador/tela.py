@@ -41,8 +41,11 @@ def desenhar(leitura):
 
     _cabecalho(p, leitura)
     _percentual(p, leitura)
-    _barra(p, 184, "Páginas", f"{leitura.paginas_lidas} / {leitura.paginas_total}",
-           prev.fracao_paginas, f"faltam {prev.faltam_paginas}")
+    if leitura.paginas_total > 0:
+        paginas, rodape_paginas = f"{leitura.paginas_lidas} / {leitura.paginas_total}", f"faltam {prev.faltam_paginas}"
+    else:  # a Sync ainda não sabe quantas páginas o livro tem
+        paginas, rodape_paginas = "—", "total de páginas indisponível"
+    _barra(p, 184, "Páginas", paginas, prev.fracao_paginas, rodape_paginas)
     if prev.faltam_dias is None:
         rodape_dias = "faltam —"
     elif prev.faltam_dias == 0:

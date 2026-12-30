@@ -17,6 +17,11 @@ SYNC_PADRAO = "https://sync.crosspointreader.com"
 OPEN_METEO_PADRAO = "https://api.open-meteo.com"
 TIMEOUT = 20
 
+# Abrir um livro já o põe no topo da Sync. Ele só vira o livro da tela com leitura de verdade:
+# posição a partir de MINIMO_LIDO, ou avanço de pelo menos MINIMO_AVANCO desde a 1ª sincronização.
+MINIMO_LIDO = 0.05
+MINIMO_AVANCO = 0.01
+
 
 class ErroSync(Exception):
     """A Sync não respondeu como devia: melhor não publicar imagem nova do que publicar zeros."""
@@ -87,21 +92,38 @@ def _dia(timestamp, zona):
     return datetime.fromtimestamp(timestamp, zona).date()
 
 
+def escolher_livro(itens, atividade):
+    """O livro em leitura: o sincronizado por último que não foi só aberto, pausado nem largado."""
+    trechos = {}
+    for dia in atividade.get("days") or []:
+        for livro in dia.get("books") or []:
+            if livro.get("from") is not None and livro.get("to") is not None:
+                de, ate = trechos.get(livro["document"], (livro["from"], livro["to"]))
+                trechos[livro["document"]] = min(de, livro["from"]), max(ate, livro["to"])
+    for item in itens:
+        if item.get("status") in ("paused", "dnf"):
+            continue
+        de, ate = trechos.get(item["document"], (0, 0))
+        if (item.get("percentage") or 0) >= MINIMO_LIDO or ate - de >= MINIMO_AVANCO:
+            return item
+    return itens[0]
+
+
 def buscar_leitura(cfg, agora):
-    """Os números do livro mais recente, do dia, da sequência e do mês atual."""
+    """Os números do livro em leitura, do dia, da sequência e do mês atual."""
     zona = agora.tzinfo
     tz = -int(agora.utcoffset().total_seconds() // 60)  # à moda do getTimezoneOffset(): São Paulo = 180
     sync = _Sync(cfg)
     hoje = agora.date()
 
-    progresso = sync.get("/api/v1/progress", limit=1)
+    progresso = sync.get("/api/v1/progress", limit=20)
     itens = (progresso or {}).get("items") or []
     if not itens:
         raise ErroSync("nenhum livro sincronizado na conta")
-    item = itens[0]
+    atividade = sync.get("/api/v1/stats/activity", tz=tz) or {}
+    item = escolher_livro(itens, atividade)
     documento = item["document"]
 
-    atividade = sync.get("/api/v1/stats/activity", tz=tz) or {}
     caminho_livro = f"/api/v1/stats/books/{urllib.parse.quote(documento, safe='')}/activity"
     livro = sync.get(caminho_livro, tz=tz)
     if livro and livro.get("page_count") is None and (atividade.get("page_counts_pending") or 0) > 0:
@@ -186,15 +208,18 @@ def estado(cfg, dados, agora):
         return datetime.fromtimestamp(timestamp, zona).isoformat() if timestamp else None
 
     sync = _Sync(cfg)
-    itens = (sync.get("/api/v1/progress", limit=1) or {}).get("items") or []
+    itens = (sync.get("/api/v1/progress", limit=20) or {}).get("items") or []
     if not itens:
         raise ErroSync("nenhum livro sincronizado na conta")
-    item = itens[0]
     tz = -int(agora.utcoffset().total_seconds() // 60)
+    item = escolher_livro(itens, sync.get("/api/v1/stats/activity", tz=tz) or {})
     documento = urllib.parse.quote(item["document"], safe="")
     livro = sync.get(f"/api/v1/stats/books/{documento}/activity", tz=tz) or {}
     return {
         "gerado_em": agora.isoformat(timespec="seconds"),
+        "ultima_sincronizacao": {"percentual": _cem(itens[0].get("percentage")),
+                                 "em": hora(itens[0].get("timestamp")),
+                                 "e_o_livro_da_tela": itens[0] is item},
         "posicao": {"percentual": _cem(item.get("percentage")), "sincronizada_em": hora(item.get("timestamp"))},
         "estatistica": {"percentual": _cem(livro.get("percentage")), "ultima_em": hora(livro.get("last_at"))},
         "imagem": {

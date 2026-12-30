@@ -98,7 +98,8 @@ range; when it fails, the previous `/sleep.bmp` stays.
   the sleep screen is drawn). Add up to 30 minutes for the next build (GitHub
   sometimes runs scheduled workflows late). So the sleep screen shows the state
   of a previous sync, not the page you just stopped on.
-- **"Book" means your most recent book** on the Sync server. Pages are the
+- **"Book" means the one you are reading:** the last synced book that is at least 5% in, or that
+  moved 1% since its first sync. A book you only opened does not take over the screen. Pages are the
   printed-page estimate the server computes, not reader screens.
 - **When something fails:** if the Sync call fails (wrong key, server down,
   timeout), the run fails, nothing is published and the last good image stays.
