@@ -145,27 +145,34 @@ def _heatmap(p, topo, leitura):
         cx = MARGEM + coluna * (largura + vao) + largura / 2
         p.text((cx, cabeca), inicial, font=fonte(18, 700), fill=CLARO, anchor="ms")
 
+    completa = calculo.grade_completa(ano, mes)
+    paginas = {data: leitura.paginas_por_dia.get(data, 0) for data, _, _ in completa}
     maximo = max(do_mes.values(), default=0)
     grade = topo + 56
-    numero = fonte(21, 700)
-    for dia, linha, coluna in calculo.grade_do_mes(ano, mes):
+    numero, numero_vizinho = fonte(21, 700), fonte(18, 500)
+    for data, linha, coluna in completa:
         x0 = round(MARGEM + coluna * (largura + vao))
         x1 = round(x0 + largura)
         y0 = grade + linha * (altura + vao)
         y1 = y0 + altura
-        futuro = dia > leitura.hoje.day
-        tom = calculo.calor(do_mes.get(dia, 0), maximo)
-        if futuro:  # só o número, sem casa
-            cor_numero = CLARO
+        centro = ((x0 + x1) / 2, (y0 + y1) / 2)
+        if data.month != mes:  # mês vizinho: número menor e, se houve leitura, casa escura
+            if paginas[data] > 0:
+                p.rounded_rectangle((x0, y0, x1, y1), radius=7, fill=ESCURO)
+            p.text((centro[0], centro[1] + 7), str(data.day), font=numero_vizinho, fill=CLARO, anchor="ms")
+            continue
+        tom = calculo.calor(paginas[data], maximo)
+        if data > leitura.hoje:  # ainda vai chegar: só o número, sem casa
+            cor_numero = BRANCO
         elif tom == 0:
             p.rounded_rectangle((x0, y0, x1, y1), radius=7, outline=ESCURO, width=2)
-            cor_numero = CLARO
+            cor_numero = BRANCO
         else:
             p.rounded_rectangle((x0, y0, x1, y1), radius=7, fill=bmp.NIVEIS[tom])
             cor_numero = BRANCO if tom == 1 else PRETO
-        if dia == leitura.hoje.day:
+        if data == leitura.hoje:
             p.rounded_rectangle((x0 - 3, y0 - 3, x1 + 3, y1 + 3), radius=9, outline=BRANCO, width=2)
-        p.text(((x0 + x1) / 2, (y0 + y1) / 2 + 8), str(dia), font=numero, fill=cor_numero, anchor="ms")
+        p.text((centro[0], centro[1] + 8), str(data.day), font=numero, fill=cor_numero, anchor="ms")
 
 
 def _rodape(p, base, dispositivo, handle):

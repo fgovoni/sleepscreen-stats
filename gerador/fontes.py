@@ -13,6 +13,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+from . import calculo
+
 SYNC_PADRAO = "https://sync.crosspointreader.com"
 OPEN_METEO_PADRAO = "https://api.open-meteo.com"
 TIMEOUT = 20
@@ -143,11 +145,11 @@ def buscar_leitura(cfg, agora):
         paginas_lidas = round((fracao or 0) * paginas_total)
         inicio = hoje
 
-    mes = f"{hoje.year:04d}-{hoje.month:02d}-"
+    visiveis = {data.isoformat() for data, _, _ in calculo.grade_completa(hoje.year, hoje.month)}
     dias = {
         d["day"]: int(d.get("pages") or 0)
         for d in atividade.get("days") or []
-        if str(d.get("day", "")).startswith(mes)
+        if d.get("day") in visiveis
     }
 
     return {

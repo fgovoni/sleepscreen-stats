@@ -107,6 +107,17 @@ class GradeTest(unittest.TestCase):
         self.assertEqual(calculo.linhas_do_mes(2027, 2), 4)   # começa na segunda
         self.assertEqual(len(calculo.grade_do_mes(2028, 2)), 29)
 
+    def test_grade_completa_com_os_meses_vizinhos(self):
+        grade = calculo.grade_completa(2027, 1)          # 1/1/2027 é sexta; 31/1 é domingo
+        self.assertEqual([d.day for d, _, _ in grade[:5]], [28, 29, 30, 31, 1])
+        self.assertEqual(grade[4], (date(2027, 1, 1), 0, 4))
+        self.assertEqual(grade[-1], (date(2027, 1, 31), 4, 6))
+        self.assertEqual([d.day for d, _, _ in calculo.grade_completa(2026, 12)[-4:]], [31, 1, 2, 3])
+        for ano, mes in ((2026, 11), (2027, 2), (2028, 2), (2026, 12)):
+            datas = [d for d, _, _ in calculo.grade_completa(ano, mes)]
+            self.assertEqual(len(datas), 7 * calculo.linhas_do_mes(ano, mes))
+            self.assertEqual((datas[0].weekday(), datas[-1].weekday()), (0, 6))
+
     def test_calor(self):
         self.assertEqual([calculo.calor(p, 30) for p in (0, 1, 10, 11, 20, 21, 30)], [0, 1, 1, 2, 2, 3, 3])
         self.assertEqual(calculo.calor(5, 0), 0)

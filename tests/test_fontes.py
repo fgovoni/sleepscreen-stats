@@ -42,6 +42,7 @@ def respostas_padrao():
         "/api/v1/stats/overview": {"current_streak": 9, "today_seconds": 2063, "pages_read": 142177},
         "/api/v1/stats/activity": {"pages_total": 1923, "page_counts_pending": 0, "books": [
             {"document": DOC, "title": TITULO, "page_count": 397}], "days": [
+            {"day": "2026-11-29", "pages": 7, "syncs": 1, "books": []},
             {"day": "2026-11-30", "pages": 40, "syncs": 1, "books": []},
             {"day": "2026-12-01", "pages": 6, "syncs": 1, "books": [{"document": DOC, "pages": 6}]},
             {"day": "2026-12-29", "pages": 9, "syncs": 2, "books": []},
@@ -112,7 +113,7 @@ class FontesTest(unittest.TestCase):
                                           "inicio": "2026-12-08"})
         self.assertEqual(dados["hoje_minutos"], 34)        # 2063 s
         self.assertEqual(dados["sequencia_dias"], 9)
-        self.assertEqual(dados["dias"], {"2026-12-01": 6, "2026-12-29": 9})  # novembro fica de fora
+        self.assertEqual(dados["dias"], {"2026-11-30": 40, "2026-12-01": 6, "2026-12-29": 9})  # 29/11 está fora da grade
         self.assertEqual(dados["clima"], {"cidade": "Franca", "min": 18.6, "max": 29.4})
         leitura = modelo.de_dict(dados)
         self.assertEqual(leitura.inicio, date(2026, 12, 8))

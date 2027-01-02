@@ -83,6 +83,13 @@ def grade_do_mes(ano, mes):
     return [(d, (deslocamento + d - 1) // 7, (deslocamento + d - 1) % 7) for d in range(1, dias + 1)]
 
 
+def grade_completa(ano, mes):
+    """As semanas do mês inteiras, em (data, linha, coluna): as pontas vêm dos meses vizinhos."""
+    primeiro = date(ano, mes, 1)
+    inicio = primeiro - timedelta(days=primeiro.weekday())
+    return [(inicio + timedelta(days=i), i // 7, i % 7) for i in range(7 * linhas_do_mes(ano, mes))]
+
+
 def linhas_do_mes(ano, mes):
     deslocamento, dias = calendar.monthrange(ano, mes)
     return math.ceil((deslocamento + dias) / 7)
